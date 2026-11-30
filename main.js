@@ -1794,25 +1794,40 @@ class HaoLanguageLearnView extends ItemView {
 
   // 测试里把当前词移入无需复习库
   pauseQuizCurrent(word) {
-    this.plugin.pauseWord(word.w, word.gid);
-    this.plugin.removeWrong(word.w);
-    const left = this.quizList.filter((x) => x.gid === word.gid && !(this.plugin.data.progress.paused || {})[x.w]).length;
-    new Notice(`${word.w} 已移入无需复习，本组还剩 ${left} 个可测（复习曲线页底部可拉回）`);
-    this._mcAnswered = null;
-    if (this.quizList[this.quizIdx] && this.quizList[this.quizIdx].w === word.w) this.quizIdx += 1;
-    this.render();
+    const remain = this.quizList.filter((x) => !(this.plugin.data.progress.paused || {})[x.w]).length - 1;
+    new ConfirmResetModal(this.app, {
+      title: "移入无需复习",
+      desc: `本次测试要移出「${word.w}」？它会从此不再排期复习（可在「复习曲线 → 无需复习」里拉回来）。本次还剩 ${Math.max(0, remain)} 个词可测。`,
+      okText: "移入无需复习",
+      onOk: () => {
+        this.plugin.pauseWord(word.w, word.gid);
+        this.plugin.removeWrong(word.w);
+        new Notice(`${word.w} 已移入无需复习，本次还剩 ${Math.max(0, remain)} 个词`);
+        this._mcAnswered = null;
+        if (this.quizList[this.quizIdx] && this.quizList[this.quizIdx].w === word.w) this.quizIdx += 1;
+        this.render();
+      },
+    }).open();
   }
 
   // 把当前复习的词移入无需复习库（图标与按钮共用）
   pauseCurrent(word, gid) {
-    this.plugin.pauseWord(word.w, word.gid || gid);
-    this.plugin.removeWrong(word.w);
-    new Notice(`${word.w} 已移入无需复习（复习曲线页底部可拉回）`);
-    this.revealedCard = false;
-    const cur = this.queue[this.idx];
-    if (cur && cur.w === word.w) this.queue.splice(this.idx, 1);
-    if (this.idx >= this.queue.length) this.idx = 0;
-    this.render();
+    const left = this.queue.filter((x) => !(this.plugin.data.progress.paused || {})[x.w]).length - 1;
+    new ConfirmResetModal(this.app, {
+      title: "移入无需复习",
+      desc: `${word.w} 将不再排期复习，可在「复习曲线 → 无需复习」里按 D2/D7/D30/D90 拉回来。当前队列还剩 ${Math.max(0, left)} 个词。`,
+      okText: "移入无需复习",
+      onOk: () => {
+        this.plugin.pauseWord(word.w, word.gid || gid);
+        this.plugin.removeWrong(word.w);
+        new Notice(`${word.w} 已移入无需复习`);
+        this.revealedCard = false;
+        const cur = this.queue[this.idx];
+        if (cur && cur.w === word.w) this.queue.splice(this.idx, 1);
+        if (this.idx >= this.queue.length) this.idx = 0;
+        this.render();
+      },
+    }).open();
   }
 
   // 无需复习库：列出被暂停的词，可按阶段拉回
