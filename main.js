@@ -1794,41 +1794,41 @@ class HaoLanguageLearnView extends ItemView {
 
   // 测试里把当前词移入无需复习库
   pauseQuizCurrent(word) {
-    const remain = this.quizList.filter((x) => !(this.plugin.data.progress.paused || {})[x.w]).length - 1;
-    new ConfirmResetModal(this.app, {
-      title: "移入无需复习",
-      desc: `本次测试要移出「${word.w}」？它会从此不再排期复习（可在「复习曲线 → 无需复习」里拉回来）。本次还剩 ${Math.max(0, remain)} 个词可测。`,
-      okText: "移入无需复习",
-      onOk: () => {
-        this.plugin.pauseWord(word.w, word.gid);
-        this.plugin.removeWrong(word.w);
-        new Notice(`${word.w} 已移入无需复习，本次还剩 ${Math.max(0, remain)} 个词`);
-        this._mcAnswered = null;
-        if (this.quizList[this.quizIdx] && this.quizList[this.quizIdx].w === word.w) this.quizIdx += 1;
-        this.render();
-      },
-    }).open();
+    const remain = Math.max(0, this.quizList.filter((x) => !(this.plugin.data.progress.paused || {})[x.w]).length - 1);
+    this.plugin.pauseWord(word.w, word.gid);
+    this.plugin.removeWrong(word.w);
+    new Notice(`${word.w} 已移入无需复习，本次还剩 ${remain} 个词`);
+    this._pauseGuard();
+    this._mcAnswered = null;
+    if (this.quizList[this.quizIdx] && this.quizList[this.quizIdx].w === word.w) this.quizIdx += 1;
+    this.render();
   }
 
+
   // 把当前复习的词移入无需复习库（图标与按钮共用）
-  pauseCurrent(word, gid) {
-    const left = this.queue.filter((x) => !(this.plugin.data.progress.paused || {})[x.w]).length - 1;
-    new ConfirmResetModal(this.app, {
-      title: "移入无需复习",
-      desc: `${word.w} 将不再排期复习，可在「复习曲线 → 无需复习」里按 D2/D7/D30/D90 拉回来。当前队列还剩 ${Math.max(0, left)} 个词。`,
-      okText: "移入无需复习",
-      onOk: () => {
-        this.plugin.pauseWord(word.w, word.gid || gid);
-        this.plugin.removeWrong(word.w);
-        new Notice(`${word.w} 已移入无需复习`);
-        this.revealedCard = false;
-        const cur = this.queue[this.idx];
-        if (cur && cur.w === word.w) this.queue.splice(this.idx, 1);
-        if (this.idx >= this.queue.length) this.idx = 0;
-        this.render();
-      },
-    }).open();
+  _pauseGuard() {
+    const now = Date.now();
+    this._pauseLog = (this._pauseLog || []).filter((t) => now - t < 10000);
+    this._pauseLog.push(now);
+    if (this._pauseLog.length >= 3) {
+      this._pauseLog = [];
+      new Notice("⚠️ 10 秒内连续 3 次把词移入无需复习——如果只是想跳过，请点「不会，跳过」；移走的词可在「复习曲线 → 无需复习」拉回。", 9000);
+    }
   }
+
+  pauseCurrent(word, gid) {
+    this.plugin.pauseWord(word.w, word.gid || gid);
+    this.plugin.removeWrong(word.w);
+    const left = Math.max(0, this.queue.filter((x) => !(this.plugin.data.progress.paused || {})[x.w]).length - 1);
+    new Notice(`${word.w} 已移入无需复习，当前队列还剩 ${left} 个词`);
+    this._pauseGuard();
+    this.revealedCard = false;
+    const cur = this.queue[this.idx];
+    if (cur && cur.w === word.w) this.queue.splice(this.idx, 1);
+    if (this.idx >= this.queue.length) this.idx = 0;
+    this.render();
+  }
+
 
   // 无需复习库：列出被暂停的词，可按阶段拉回
   drawPausedSection(parent, zhOf) {
