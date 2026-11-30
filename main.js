@@ -1172,6 +1172,9 @@ class HaoLanguageLearnView extends ItemView {
     const actions = card.createDiv({ cls: "hll-actions" });
     const skip = actions.createEl("button", { cls: "hll-mini-link", text: "不会，跳过" });
     skip.onclick = () => { if (this._mcAnswered !== word.w) this.quizAnswer(word, false); };
+    const pauseLink = actions.createEl("button", { cls: "hll-mini-link hll-pause-link", text: "移入无需复习" });
+    pauseLink.title = "这个词不再排期；可在「复习曲线 → 无需复习」里按 D2/D7/D30/D90 拉回来";
+    pauseLink.onclick = () => this.pauseQuizCurrent(word);
     if (this._mcAnswered === word.w) {
       const goNext = actions.createEl("button", { cls: "hll-btn is-primary hll-next-btn", text: "下一个 →" });
       goNext.onclick = () => this.finishQuiz(word);

@@ -598,3 +598,7 @@
 /* 顶栏第三个图标：跟在发音后面，不要再 auto 推到最右 */
 .hll-inner button.hll-star.hll-pause-ico { margin-left: 2px; }
 .hll-inner button.hll-star.hll-pause-ico:hover { color: var(--text-accent, #4a8f68); background: var(--background-modifier-hover); }
+
+/* 测试卡底部的「移入无需复习」：和「不会，跳过」同级的文字链接，不做成主按钮 */
+.hll-inner .hll-actions .hll-pause-link { margin-left: 10px; font-size: 0.74em; color: var(--text-faint); }
+.hll-inner .hll-actions .hll-pause-link:hover { color: var(--text-accent, #4a8f68); }
