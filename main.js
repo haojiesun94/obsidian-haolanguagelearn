@@ -1070,7 +1070,7 @@ class HaoLanguageLearnView extends ItemView {
     };
     this.mcOptions(word, pool).then((list) => {
       if (this._mc && this._mc.key === key) paint(list);
-    }).catch(() => box.setText("选项生成失败"));
+    }).catch(() => { box.setText("选项生成失败（这题读不到释义）"); this.quizAnswer(word, false); });
     return box;
   }
 
@@ -1159,6 +1159,7 @@ class HaoLanguageLearnView extends ItemView {
     const card = stage.createDiv({ cls: "hll-card hll-card-quiz" });
     const top = card.createDiv({ cls: "hll-card-top" });
     top.createSpan({ cls: "hll-card-idx", text: `抽查 ${this.quizIdx + 1} / ${this.quizList.length}` });
+    top.createSpan({ cls: "hll-quiz-score", text: `已答 ${(this._answeredInRun || new Set()).size} · 对 ${this.quizRight}` });
     if (this.quizLabel) top.createSpan({ cls: "hll-quiz-tag", text: this.quizLabel });
     const sound = top.createEl("button", { cls: "hll-sound", text: "🔊" });
     sound.onclick = () => this.plugin.say(word.w);
