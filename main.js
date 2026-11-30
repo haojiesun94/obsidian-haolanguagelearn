@@ -726,10 +726,12 @@ class HaoLanguageLearnView extends ItemView {
     const groupPassed = !!this.plugin.data.progress.done[gid];
     const pausedInGroup = (group.words || []).filter((w) => (this.plugin.data.progress.paused || {})[w.w]).length;
     const activeCount = (group.words || []).length - pausedInGroup;
+    const noActive = activeCount <= 0 && !groupWrong;
     const quizBtn = right.createEl("button", {
       cls: "hll-btn" + (groupPassed && !groupWrong ? "" : " is-primary"),
-      text: groupWrong ? `错题抽查 ${groupWrong}` : (groupPassed ? "重新测试" : `开始测试 ${activeCount}`),
+      text: noActive ? "全部在无需复习" : (groupWrong ? `错题抽查 ${groupWrong}` : (groupPassed ? "重新测试" : `开始测试 ${activeCount}`)),
     });
+    if (noActive) quizBtn.disabled = true;
     quizBtn.title = groupWrong
       ? "只测这一组的错题；全对即通过，这组完成"
       : (groupPassed ? "这组已经通过，不用再测；点这里只是主动复核" : `测 ${activeCount} 个词（${pausedInGroup} 个在无需复习库）；全对才算完成`);
@@ -1108,7 +1110,7 @@ class HaoLanguageLearnView extends ItemView {
     }).filter((x) => x.zh && !paused[x.w]);
     const skipped = src.length - items.length;
     if (!items.length) {
-      new Notice(`卡组 #${gid} 的词都在无需复习库里，没有可测的内容`);
+      new Notice(`卡组 #${gid} 的 ${src.length} 个词都在无需复习库里，没有可测的内容。去「复习曲线 → 无需复习」把词拉回来再测。`);
       return;
     }
     if (skipped > 0 && !onlyWrong) new Notice(`本组 ${skipped} 个词在无需复习库，本次测 ${items.length} 个`);
@@ -1128,9 +1130,12 @@ class HaoLanguageLearnView extends ItemView {
       box.createDiv({ cls: "hll-done-emoji", text: right === total ? "✓" : "…" });
       box.createDiv({ cls: "hll-done-title", text: `抽查结束：${right} / ${total}` });
       if (this.quizLabel) box.createDiv({ cls: "hll-muted", text: this.quizLabel });
+      const wrongN = Object.keys(this.plugin.data.progress.wrong || {}).length;
       box.createDiv({ cls: "hll-muted", text: right === total
         ? (this.quizGid ? "错题全部通过，这组完成 ✓" : "错题全部通过 ✓")
-        : `还有 ${total - right} 个没过的留在错题本，下次再抽。` });
+        : (right === 0 && wrongN === 0
+          ? "这次没有记录到任何作答（可能被误操作跳过了），不算成绩，可以重测一次。"
+          : `还有 ${total - right} 个没过的留在错题本，下次再抽。`) });
       const actions = box.createDiv({ cls: "hll-actions" });
       if (right === total) {
         const b = actions.createEl("button", { cls: "hll-btn is-primary", text: "下一组 →" });
@@ -1148,6 +1153,10 @@ class HaoLanguageLearnView extends ItemView {
     if (this.quizLabel) top.createSpan({ cls: "hll-quiz-tag", text: this.quizLabel });
     const sound = top.createEl("button", { cls: "hll-sound", text: "🔊" });
     sound.onclick = () => this.plugin.say(word.w);
+    const pauseQ = top.createEl("button", { cls: "hll-sound hll-pause-ico" });
+    setIcon(pauseQ, "bell-off");
+    pauseQ.title = "移入无需复习（这个词不再排期）";
+    pauseQ.onclick = () => this.pauseQuizCurrent(word);
 
     card.createDiv({ cls: "hll-word", text: word.w });
     if (this.plugin.data.settings.showPhonetic && word.ph) card.createDiv({ cls: "hll-ph", text: word.ph });
@@ -1161,9 +1170,6 @@ class HaoLanguageLearnView extends ItemView {
     this.mountMcq(optsBox, word, this.quizList, (ok) => this.quizAnswer(word, ok));
 
     const actions = card.createDiv({ cls: "hll-actions" });
-    const pauseQ = actions.createEl("button", { cls: "hll-btn hll-pause-btn", text: "移入无需复习" });
-    pauseQ.title = "这个词不再排期；以后可在「复习曲线 → 无需复习」里按 D2/D7/D30/D90 拉回来";
-    pauseQ.onclick = () => this.pauseQuizCurrent(word);
     const skip = actions.createEl("button", { cls: "hll-mini-link", text: "不会，跳过" });
     skip.onclick = () => { if (this._mcAnswered !== word.w) this.quizAnswer(word, false); };
     if (this._mcAnswered === word.w) {
@@ -1787,7 +1793,8 @@ class HaoLanguageLearnView extends ItemView {
   pauseQuizCurrent(word) {
     this.plugin.pauseWord(word.w, word.gid);
     this.plugin.removeWrong(word.w);
-    new Notice(`${word.w} 已移入无需复习（复习曲线页底部可拉回）`);
+    const left = this.quizList.filter((x) => x.gid === word.gid && !(this.plugin.data.progress.paused || {})[x.w]).length;
+    new Notice(`${word.w} 已移入无需复习，本组还剩 ${left} 个可测（复习曲线页底部可拉回）`);
     this._mcAnswered = null;
     if (this.quizList[this.quizIdx] && this.quizList[this.quizIdx].w === word.w) this.quizIdx += 1;
     this.render();
