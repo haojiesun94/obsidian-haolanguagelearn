@@ -901,28 +901,30 @@ class HaoLanguageLearnView extends ItemView {
       pauseBtn.onclick = () => this.pauseCurrent(word, gid);
     }
 
+    const body = card.createDiv({ cls: "hll-card-body" });
+
     if (!isStudy) {
       const st = Math.min(Number(word.stage) || 0, 3);
-      const due = card.createDiv({ cls: "hll-due" });
+      const due = body.createDiv({ cls: "hll-due" });
       due.createSpan({ cls: "hll-due-step", text: SRS_LABELS[st] });
       due.createSpan({ cls: "hll-due-date", text: word.overdue > 0 ? `逾期 ${word.overdue} 天` : "今天到期" });
     }
 
-    card.createDiv({ cls: "hll-word", text: word.w });
+    body.createDiv({ cls: "hll-word", text: word.w });
     if (this.plugin.data.settings.showPhonetic && word.ph) {
-      card.createDiv({ cls: "hll-ph", text: word.ph });
+      body.createDiv({ cls: "hll-ph", text: word.ph });
     }
 
     // 释义：学习模式常显/悬浮；复习模式锁住，选完再解锁
     const quizMode = !isStudy;
     const answered = quizMode && this._mcAnswered === word.w;
     const always = quizMode ? answered : (this.plugin.data.settings.showMeaning || this.revealedCard);
-    const ans = card.createDiv({ cls: "hll-answer" + (always ? "" : (quizMode ? " is-locked" : " is-ghost")) });
+    const ans = body.createDiv({ cls: "hll-answer" + (always ? "" : (quizMode ? " is-locked" : " is-ghost")) });
     renderSenses(ans, word.zh);
     const hintText = quizMode
       ? (answered ? "答案已给出，看下面各档的排期" : "四选一：选对往后推，选错退回隔天")
       : (always ? "读一遍，再决定要不要标记" : "鼠标移到卡片上就能看释义（不用点）");
-    card.createDiv({ cls: "hll-hint", text: hintText });
+    body.createDiv({ cls: "hll-hint", text: hintText });
 
     // 例句只在学习模式展示；复习/抽查不展示，避免版式跳动
     if (isStudy) {
@@ -932,7 +934,7 @@ class HaoLanguageLearnView extends ItemView {
       const exs = this.plugin.data.settings.showExample === false ? [] : (Array.isArray(exMap[word.w]) ? exMap[word.w] : []);
       if (exs.length) {
         card.addClass("has-ex");
-        const exWrap = card.createDiv({ cls: "hll-examples" + (always ? "" : " is-ghost") });
+        const exWrap = body.createDiv({ cls: "hll-examples" + (always ? "" : " is-ghost") });
         const list = this.showExamples ? exs : exs.slice(0, 1);
         list.forEach(([en, zh]) => {
           const row = exWrap.createDiv({ cls: "hll-ex" });
@@ -946,7 +948,7 @@ class HaoLanguageLearnView extends ItemView {
           row.createDiv({ cls: "hll-ex-zh", text: zh });
         });
         if (exs.length > 1) {
-          const more = card.createEl("button", {
+          const more = body.createEl("button", {
             cls: "hll-mini-link hll-ex-more",
             text: this.showExamples ? "收起例句" : `更多例句 +${exs.length - 1}`,
           });
@@ -1168,15 +1170,16 @@ class HaoLanguageLearnView extends ItemView {
     pauseQ.title = "移入无需复习（这个词不再排期）";
     pauseQ.onclick = () => this.pauseQuizCurrent(word);
 
-    card.createDiv({ cls: "hll-word", text: word.w });
-    if (this.plugin.data.settings.showPhonetic && word.ph) card.createDiv({ cls: "hll-ph", text: word.ph });
+    const body = card.createDiv({ cls: "hll-card-body" });
+    body.createDiv({ cls: "hll-word", text: word.w });
+    if (this.plugin.data.settings.showPhonetic && word.ph) body.createDiv({ cls: "hll-ph", text: word.ph });
 
     const answered = this._mcAnswered === word.w;
-    const answer = card.createDiv({ cls: "hll-answer" + (answered ? "" : " is-locked") });
+    const answer = body.createDiv({ cls: "hll-answer" + (answered ? "" : " is-locked") });
     renderSenses(answer, word.zh);
-    card.createDiv({ cls: "hll-hint", text: answered ? "看正误标记，正在进入下一题…" : "四选一：选出这个词的正确释义" });
+    body.createDiv({ cls: "hll-hint", text: answered ? "看正误标记，正在进入下一题…" : "四选一：选出这个词的正确释义" });
 
-    const optsBox = card.createDiv({ cls: "hll-opts" });
+    const optsBox = body.createDiv({ cls: "hll-opts" });
     this.mountMcq(optsBox, word, this.quizList, (ok) => this.quizAnswer(word, ok));
 
     const actions = card.createDiv({ cls: "hll-actions" });

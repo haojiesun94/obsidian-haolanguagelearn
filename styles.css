@@ -602,3 +602,28 @@
 /* 测试卡底部的「移入无需复习」：和「不会，跳过」同级的文字链接，不做成主按钮 */
 .hll-inner .hll-actions .hll-pause-link { margin-left: 10px; font-size: 0.74em; color: var(--text-faint); }
 .hll-inner .hll-actions .hll-pause-link:hover { color: var(--text-accent, #4a8f68); }
+
+/* ===== 卡片固定高度：内容多就在卡片内滚动，底部按钮位置不动 ===== */
+.hll-inner .hll-card {
+  height: 620px;
+  max-height: calc(100vh - 200px);
+  justify-content: flex-start;
+  align-items: stretch;
+  overflow: hidden;
+}
+.hll-inner .hll-card .hll-card-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  padding: 34px 6px 6px;
+  scrollbar-gutter: stable;
+}
+.hll-inner .hll-card .hll-card-body::-webkit-scrollbar { width: 6px; }
+.hll-inner .hll-card .hll-actions { flex: 0 0 auto; margin-top: 12px; justify-content: center; }
+.hll-inner .hll-card.is-review,
+.hll-inner .hll-card.hll-card-quiz { height: 640px; }
