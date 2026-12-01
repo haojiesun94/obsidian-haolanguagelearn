@@ -1121,7 +1121,9 @@ class HaoLanguageLearnView extends ItemView {
     }).filter((x) => x.zh && !paused[x.w]);
     const skipped = src.length - items.length;
     if (!items.length) {
-      new Notice(`卡组 #${gid} 的 ${src.length} 个词都在无需复习库里，没有可测的内容。去「复习曲线 → 无需复习」把词拉回来再测。`);
+      this.plugin.markGroupDone(gid);
+      new Notice(`卡组 #${gid} 的 ${src.length} 个词都在无需复习里，这组直接算完成 ✓`);
+      this.mode = "cards"; this.currentGroupId = 0; this.render();
       return;
     }
     if (skipped > 0 && !onlyWrong) new Notice(`本组 ${skipped} 个词在无需复习库，本次测 ${items.length} 个`);
@@ -1130,35 +1132,32 @@ class HaoLanguageLearnView extends ItemView {
 
   drawQuiz(stage, group, gid) {
     if (this.quizIdx >= this.quizList.length) {
-      const total = this.quizList.length;
+      // 中途被移入无需复习的词不算进总题数：全部移走时就是 0/0，直接算完成
+      const pz = this.plugin.data.progress.paused || {};
+      const pausedN = this.quizList.filter((x) => pz[x.w]).length;
+      const total = this.quizList.length - pausedN;
       const right = this.quizRight;
-      const autoBack = right === 0 && (this._quizPaused || []).length >= 3;
-      if (autoBack) (this._quizPaused || []).forEach((w) => this.plugin.undoPause(w));
-      if (this.quizGid && !autoBack) this.plugin.saveQuiz(this.quizGid, right, total);
-      if (this.quizGid && !autoBack) {
-        if (right === total) this.plugin.markGroupDone(this.quizGid);
-        else this.plugin.unmarkGroupDone(this.quizGid);   // 没过就不算完成
+      if (this.quizGid) this.plugin.saveQuiz(this.quizGid, right, total);
+      if (this.quizGid) {
+        if (right === total) this.plugin.markGroupDone(this.quizGid);   // 含「全部已移入无需复习」的 0/0
+        else this.plugin.unmarkGroupDone(this.quizGid);
       }
       const box = stage.createDiv({ cls: "hll-done" });
       box.createDiv({ cls: "hll-done-emoji", text: right === total ? "✓" : "…" });
       box.createDiv({ cls: "hll-done-title", text: `抽查结束：${right} / ${total}` });
       if (this.quizLabel) box.createDiv({ cls: "hll-muted", text: this.quizLabel });
       const wrongN = Object.keys(this.plugin.data.progress.wrong || {}).length;
-      const backN = (this._quizPaused || []).length;
-      box.createDiv({ cls: "hll-muted", text: autoBack
-        ? `这次一题都没作答，却有 ${backN} 个词被移入无需复习——已自动把这 ${backN} 个词撤回测试库，本次不算成绩。想跳过某题请点「不会，跳过」，它会记进错题本而不是移出复习。`
+      box.createDiv({ cls: "hll-muted", text: total === 0
+        ? "这组的词都已移入无需复习，不需要测试，直接算完成。"
         : (right === total
-          ? (this.quizGid ? "错题全部通过，这组完成 ✓" : "错题全部通过 ✓")
+          ? (this.quizGid ? "全部答对，这组完成 ✓" : "错题全部通过 ✓")
           : (right === 0 && wrongN === 0
-            ? "这次没有记录到任何作答（可能被误操作跳过了），不算成绩，可以重测一次。"
+            ? "这次没有作答记录，不算成绩，可以重测一次。"
             : `还有 ${total - right} 个没过的留在错题本，下次再抽。`)) });
       const actions = box.createDiv({ cls: "hll-actions" });
       if (right === total) {
         const b = actions.createEl("button", { cls: "hll-btn is-primary", text: "下一组 →" });
         b.onclick = () => this.goNextGroup();
-      } else if (autoBack) {
-        const b = actions.createEl("button", { cls: "hll-btn is-primary", text: "重新测试 →" });
-        b.onclick = () => { this.mode = "cards"; this.render(); };
       } else if (right < total) {
         const wn = this.plugin.wrongWordsOf(this.quizGid).length || (total - right);
         const b = actions.createEl("button", { cls: "hll-btn is-primary", text: `再测错题 ${wn} →` });
@@ -1194,6 +1193,9 @@ class HaoLanguageLearnView extends ItemView {
     const actions = card.createDiv({ cls: "hll-actions" });
     const skip = actions.createEl("button", { cls: "hll-mini-link", text: "不会，跳过" });
     skip.onclick = () => { if (this._mcAnswered !== word.w) this.quizAnswer(word, false); };
+    const pauseLink = actions.createEl("button", { cls: "hll-mini-link hll-pause-link", text: "我知道，移入无需复习" });
+    pauseLink.title = "这个词不再复习、也不再测；可在「复习曲线 → 无需复习」按 D2/D7/D30/D90 拉回来";
+    pauseLink.onclick = () => this.pauseQuizCurrent(word);
 
     if (this._mcAnswered === word.w) {
       const goNext = actions.createEl("button", { cls: "hll-btn is-primary hll-next-btn", text: "下一个 →" });
@@ -1822,8 +1824,7 @@ class HaoLanguageLearnView extends ItemView {
     const remain = Math.max(0, this.quizList.filter((x) => !(this.plugin.data.progress.paused || {})[x.w]).length - 1);
     this.plugin.pauseWord(word.w, word.gid);
     this.plugin.removeWrong(word.w);
-    new Notice(`${word.w} 已移入无需复习，本次还剩 ${remain} 个词`);
-    this._pauseGuard();
+    new Notice(`${word.w} 已移入无需复习，本次还要测 ${remain} 个词`);
     this._mcAnswered = null;
     if (this.quizList[this.quizIdx] && this.quizList[this.quizIdx].w === word.w) this.quizIdx += 1;
     this.render();
@@ -1846,7 +1847,6 @@ class HaoLanguageLearnView extends ItemView {
     this.plugin.removeWrong(word.w);
     const left = Math.max(0, this.queue.filter((x) => !(this.plugin.data.progress.paused || {})[x.w]).length - 1);
     new Notice(`${word.w} 已移入无需复习，当前队列还剩 ${left} 个词`);
-    this._pauseGuard();
     this.revealedCard = false;
     const cur = this.queue[this.idx];
     if (cur && cur.w === word.w) this.queue.splice(this.idx, 1);
