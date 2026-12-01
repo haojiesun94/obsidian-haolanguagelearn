@@ -982,6 +982,14 @@ class HaoLanguageLearnView extends ItemView {
         this.plugin.markMastered(word.gid || gid, word.w);
         this.queue.splice(this.idx, 1);
         if (this.idx >= this.queue.length) this.idx = 0;
+        // 整组学完 → 直接进测试（不用再点一次按钮）
+        const own = (this.plugin.data.progress.mastered[String(gid)] || []).length;
+        const need = (group && group.words ? group.words.length : 0);
+        if (need && own >= need && !this.plugin.data.progress.done[String(gid)]) {
+          new Notice(`卡组 #${gid} 学完了，直接开始测试`);
+          this.startQuiz(group, gid);
+          return;
+        }
         this.render();
       };
     } else {
@@ -1151,6 +1159,10 @@ class HaoLanguageLearnView extends ItemView {
       } else if (autoBack) {
         const b = actions.createEl("button", { cls: "hll-btn is-primary", text: "重新测试 →" });
         b.onclick = () => { this.mode = "cards"; this.render(); };
+      } else if (right < total) {
+        const wn = this.plugin.wrongWordsOf(this.quizGid).length || (total - right);
+        const b = actions.createEl("button", { cls: "hll-btn is-primary", text: `再测错题 ${wn} →` });
+        b.onclick = () => this.startQuiz(group, this.quizGid);
       }
       const back = actions.createEl("button", { cls: "hll-btn", text: "回到卡片" });
       back.onclick = () => { this.mode = "cards"; this.render(); };
