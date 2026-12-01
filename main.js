@@ -1177,10 +1177,7 @@ class HaoLanguageLearnView extends ItemView {
     if (this.quizLabel) top.createSpan({ cls: "hll-quiz-tag", text: this.quizLabel });
     const sound = top.createEl("button", { cls: "hll-sound", text: "🔊" });
     sound.onclick = () => this.plugin.say(word.w);
-    const pauseQ = top.createEl("button", { cls: "hll-sound hll-pause-ico" });
-    setIcon(pauseQ, "bell-off");
-    pauseQ.title = "移入无需复习（这个词不再排期）";
-    pauseQ.onclick = () => this.pauseQuizCurrent(word);
+
 
     const body = card.createDiv({ cls: "hll-card-body" });
     body.createDiv({ cls: "hll-word", text: word.w });
@@ -1197,9 +1194,7 @@ class HaoLanguageLearnView extends ItemView {
     const actions = card.createDiv({ cls: "hll-actions" });
     const skip = actions.createEl("button", { cls: "hll-mini-link", text: "不会，跳过" });
     skip.onclick = () => { if (this._mcAnswered !== word.w) this.quizAnswer(word, false); };
-    const pauseLink = actions.createEl("button", { cls: "hll-mini-link hll-pause-link", text: "移入无需复习" });
-    pauseLink.title = "这个词不再排期；可在「复习曲线 → 无需复习」里按 D2/D7/D30/D90 拉回来";
-    pauseLink.onclick = () => this.pauseQuizCurrent(word);
+
     if (this._mcAnswered === word.w) {
       const goNext = actions.createEl("button", { cls: "hll-btn is-primary hll-next-btn", text: "下一个 →" });
       goNext.onclick = () => this.finishQuiz(word);
@@ -1209,7 +1204,10 @@ class HaoLanguageLearnView extends ItemView {
   // 抽查答题结果：对 → 出书/推进排期；错 → 进错题本、撤销掌握
   quizAnswer(word, ok) {
     this._answeredInRun = this._answeredInRun || new Set();
-    if (this._answeredInRun.has(word.w)) return;
+    if (this._answeredInRun.has(word.w)) {
+      new Notice("这道题本轮已经答过了，正在进下一题…");
+      return;
+    }
     this._answeredInRun.add(word.w);
     this._mcAnswered = word.w;
     if (ok) {

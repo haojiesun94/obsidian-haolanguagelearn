@@ -627,3 +627,8 @@
 .hll-inner .hll-card .hll-actions { flex: 0 0 auto; margin-top: 12px; justify-content: center; }
 .hll-inner .hll-card.is-review,
 .hll-inner .hll-card.hll-card-quiz { height: 640px; }
+
+/* 测试卡：内容不滚动，四个选项完整可见（避免选项被挤出可视区） */
+.hll-inner .hll-card.hll-card-quiz .hll-card-body { overflow: hidden; padding-top: 30px; }
+.hll-inner .hll-card.hll-card-quiz .hll-opts { min-height: 208px; }
+.hll-inner .hll-card.hll-card-quiz .hll-opt { height: 46px; }
